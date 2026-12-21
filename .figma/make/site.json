@@ -1,0 +1,10 @@
+{
+  "description": "Shop CandleIt candles, browse the catalog, manage your cart, check out, and get help through live chat support.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
