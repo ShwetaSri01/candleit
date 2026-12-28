@@ -37,6 +37,28 @@ const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 border
 const control = 'min-h-11 w-full border border-line bg-white px-3 py-2 text-sm text-ink'
 const eyebrow = 'text-sm font-bold uppercase tracking-[.19em] text-clay'
 const panel = 'border border-line bg-[#fffdf9] p-5 sm:p-7'
+const N8N_WEBHOOK_URL = 'https://shwetasri.app.n8n.cloud/webhook/d93f1099-8702-4665-96f2-1da8a45c3b2e'
+
+function getAgentReply(data: unknown): string {
+  if (typeof data === 'string') return data
+  if (Array.isArray(data)) {
+    for (const item of data) {
+      const reply = getAgentReply(item)
+      if (reply) return reply
+    }
+    return ''
+  }
+  if (data && typeof data === 'object') {
+    const record = data as Record<string, unknown>
+    for (const key of ['output', 'reply', 'response', 'text', 'message', 'answer']) {
+      const value = record[key]
+      if (typeof value === 'string' && value.trim()) return value
+    }
+    if (record.data !== undefined) return getAgentReply(record.data)
+  }
+  return ''
+}
+
 const supportTopics = [
   { label: 'Shipping & delivery', reply: 'This storefront preview shows ₹99 standard shipping within India, with free shipping on orders over ₹999. Delivery dates and tracking are not available in the demo.' },
   { label: 'Candle care', reply: 'Trim the wick to about 5 mm before each burn. Burn on a level, heat-safe surface, away from drafts, children and pets. Never leave a burning candle unattended.' },
@@ -93,6 +115,8 @@ export default function App() {
   const [order, setOrder] = useState<{ name: string; total: number; method: string; giftNote: string } | null>(null)
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<{ owner: boolean; text: string }[]>([])
+  const [chatPending, setChatPending] = useState(false)
+  const chatSessionId = useRef(`candleit-${Date.now()}-${Math.random().toString(36).slice(2)}`)
   const transcript = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -130,12 +154,42 @@ export default function App() {
     setBag({}); setDiscount(false); setCoupon(''); setCouponFeedback(''); setGift(false)
     window.scrollTo(0, 0)
   }
-  function send(text: string, canned?: string) {
-    if (!text.trim()) return
-    const match = /gift|bulk|wedding/i.test(text) ? 2 : /wick|burn|care|wax/i.test(text) ? 1 : /return|refund|damage|order/i.test(text) ? 3 : /ship|track|deliver|pin/i.test(text) ? 0 : -1
-    const reply = canned ?? (match >= 0 ? supportTopics[match].reply : 'I can help with shipping, candle care, gifting and returns. Choose a topic above to see more. This is an automated preview, not a live chat.')
-    setMessages(prev => [...prev, { owner: true, text: text.trim() }, { owner: false, text: reply }])
+  async function send(text: string) {
+    const message = text.trim()
+    if (!message || chatPending) return
+    setMessages(prev => [...prev, { owner: true, text: message }])
     setDraft('')
+    setChatPending(true)
+    try {
+      const response = await fetch(N8N_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/plain' },
+        body: JSON.stringify({
+          chatInput: message,
+          message,
+          sessionId: chatSessionId.current,
+        }),
+      })
+      if (!response.ok) throw new Error(`The chatbot service returned HTTP ${response.status}.`)
+      const contentType = response.headers.get('content-type') ?? ''
+      const data: unknown = contentType.includes('application/json')
+        ? await response.json()
+        : await response.text()
+      const reply = getAgentReply(data)
+      setMessages(prev => [...prev, {
+        owner: false,
+        text: reply || 'The chatbot received your message but did not return a readable reply. Please try again.',
+      }])
+    } catch (error) {
+      setMessages(prev => [...prev, {
+        owner: false,
+        text: error instanceof Error && error.message
+          ? `I couldn't reach the CandleIt assistant. ${error.message} Please try again.`
+          : 'I couldn’t reach the CandleIt assistant. Please check your connection and try again.',
+      }])
+    } finally {
+      setChatPending(false)
+    }
   }
 
   const summary = <div className={panel}>
@@ -236,14 +290,15 @@ export default function App() {
       {page === 'support' && <section className={`${wrap} py-12 sm:py-16`}>
         <PageHeading label="CandleIt support" title="How can we help?">Ask about shipping, gifting or caring for your candle. This is an automated preview, not a live agent.</PageHeading>
         <div className="grid items-start gap-6 lg:grid-cols-[.8fr_1.5fr]">
-          <aside className={panel}><h2 className="font-display text-2xl">Popular topics</h2><div className="mt-3 grid">{supportTopics.map(topic => <button key={topic.label} type="button" className="flex min-h-12 items-center justify-between gap-3 border-b border-line text-left text-sm font-bold hover:text-clay" onClick={() => send(topic.label, topic.reply)}>{topic.label}<Icon name="arrow" size={17}/></button>)}</div></aside>
+          <aside className={panel}><h2 className="font-display text-2xl">Popular topics</h2><div className="mt-3 grid">{supportTopics.map(topic => <button key={topic.label} type="button" className="flex min-h-12 items-center justify-between gap-3 border-b border-line text-left text-sm font-bold hover:text-clay" onClick={() => send(topic.label)}>{topic.label}<Icon name="arrow" size={17}/></button>)}</div></aside>
           <div className="overflow-hidden border border-line bg-[#fffdf9]">
-            <div className="flex items-center gap-3 bg-[#332219] p-4 text-white sm:px-6"><Icon name="chat"/><div><h2 className="font-bold">CandleIt chat</h2><p className="text-sm text-[#f8dabe]">Automated demo · this session only</p></div></div>
+            <div className="flex items-center gap-3 bg-[#332219] p-4 text-white sm:px-6"><Icon name="chat"/><div><h2 className="font-bold">CandleIt chat</h2><p className="text-sm text-[#f8dabe]">Connected to CandleIt assistant</p></div></div>
             <div ref={transcript} role="log" aria-label="Chat messages" className="flex h-72 flex-col gap-3 overflow-auto p-4 sm:p-6">
-              <p className="max-w-[88%] self-start bg-sand p-3 text-sm leading-relaxed">Hi! I’m the CandleIt demo assistant. Pick a topic or type a question below. Please don’t share personal or payment details.</p>
+              <p className="max-w-[88%] self-start bg-sand p-3 text-sm leading-relaxed">Hi! I’m the CandleIt assistant. Ask me about our candles, orders, shipping or anything else. Please don’t share payment details or sensitive personal information.</p>
               {messages.map((msg, i) => <p key={i} className={`max-w-[88%] whitespace-pre-wrap break-words p-3 text-sm leading-relaxed ${msg.owner ? 'self-end bg-clay text-white' : 'self-start bg-sand'}`}><span className="sr-only">{msg.owner ? 'You: ' : 'CandleIt: '}</span>{msg.text}</p>)}
+              {chatPending && <p role="status" className="max-w-[88%] self-start bg-sand p-3 text-sm text-muted">CandleIt is typing…</p>}
             </div>
-            <form className="flex gap-2 border-t border-line p-4" onSubmit={e => { e.preventDefault(); send(draft) }}><input aria-label="Your message" placeholder="Type a message…" value={draft} maxLength={500} onChange={e => setDraft(e.target.value)} className={`${control} min-w-0`}/><button type="submit" disabled={!draft.trim()} className={`${primary} px-4`}>Send</button></form>
+            <form className="flex gap-2 border-t border-line p-4" onSubmit={e => { e.preventDefault(); void send(draft) }}><input aria-label="Your message" placeholder="Type a message…" value={draft} maxLength={500} onChange={e => setDraft(e.target.value)} disabled={chatPending} className={`${control} min-w-0`}/><button type="submit" disabled={!draft.trim() || chatPending} className={`${primary} px-4`}>{chatPending ? 'Sending…' : 'Send'}</button></form>
           </div>
         </div>
       </section>}
