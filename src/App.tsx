@@ -55,7 +55,7 @@ const primary = 'inline-flex min-h-12 items-center justify-center gap-3 bg-clay 
 const secondary = 'inline-flex min-h-11 items-center justify-center gap-2 border border-ink px-5 py-2 text-sm font-bold hover:bg-sand'
 const control = 'min-h-11 w-full border border-line bg-white px-3 py-2 text-sm text-ink'
 const eyebrow = 'text-sm font-bold uppercase tracking-[.19em] text-clay'
-const panel = 'border border-line bg-[#fffdf9] p-5 sm:p-7'
+const panel = 'border border-line bg-[#fbf8f6] p-5 sm:p-7'
 const N8N_WEBHOOK_URL = 'https://shwetasri.app.n8n.cloud/webhook/d93f1099-8702-4665-96f2-1da8a45c3b2e'
 
 function getAgentReply(data: unknown): string {
@@ -87,7 +87,7 @@ const supportTopics = [
 
 function Photo({ src, alt, className, hero = false }: { src: string; alt: string; className: string; hero?: boolean }) {
   const [failed, setFailed] = useState(false)
-  return failed ? <div className={`${className} grid place-items-center bg-[#52382b] text-[#fff3df]`} role="img" aria-label={alt}><Icon name="flame" size={42}/></div>
+  return failed ? <div className={`${className} grid place-items-center bg-[#34242c] text-[#fbf3e7]`} role="img" aria-label={alt}><Icon name="flame" size={42}/></div>
     : <img src={src} alt={alt} className={className} onError={() => setFailed(true)} loading={hero ? 'eager' : 'lazy'} fetchPriority={hero ? 'high' : undefined}/>
 }
 function Brand({ className = '' }: { className?: string }) {
@@ -195,7 +195,7 @@ export default function App() {
         key, amount: created.amount, currency: created.currency || 'INR', name: 'CandleIt',
         description: 'CandleIt order payment', order_id: created.order_id,
         prefill: { name: customer.name, email: customer.email, contact: customer.contact },
-        theme: { color: '#8b472d' },
+        theme: { color: '#70263b' },
         handler: async payment => {
           try {
             const verificationResponse = await fetch('/api/verify-payment', {
@@ -269,7 +269,7 @@ export default function App() {
   </div>
 
   return <>
-    <div className="bg-[#332219] px-4 py-2.5 text-center text-sm text-[#fff4e6]">A little extra warmth — free shipping on orders over ₹999</div>
+    <div className="bg-[#241c22] px-4 py-2.5 text-center text-sm text-[#fff4e6]">A little extra warmth — free shipping on orders over ₹999</div>
     <header className="sticky top-0 z-30 border-b border-line bg-paper">
       <div className={`${wrap} grid grid-cols-[minmax(0,1fr)_auto] grid-rows-[64px_auto] items-center gap-x-3 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:grid-rows-[74px]`}>
         <Brand className="col-start-1 row-start-1"/>
@@ -284,19 +284,19 @@ export default function App() {
 
     <main ref={main} tabIndex={-1} className="min-h-[52vh] outline-none">
       {page === 'home' && <>
-        <section className="relative isolate flex min-h-[480px] items-center overflow-hidden bg-[#291a12] text-[#fff5e7] lg:min-h-[535px]">
+        <section className="relative isolate flex min-h-[480px] items-center overflow-hidden bg-[#171419] text-[#fff5e7] lg:min-h-[535px]">
           <Photo hero src="/images/hero.webp" alt="Glowing amber CandleIt candle on a travertine plinth" className="absolute inset-0 -z-20 h-full w-full object-cover object-[63%_center] md:object-center"/>
-          <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#21150f]/95 via-[#26180f]/65 to-transparent md:from-[#21150f]/65 md:via-transparent"/>
+          <div className="absolute inset-0 -z-10 bg-linear-to-r from-[#171419]/95 via-[#2a1720]/70 to-transparent md:from-[#171419]/70 md:via-transparent"/>
           <div className={`${wrap} py-14 sm:py-20`}>
-            <p className="mb-5 flex items-center gap-3 text-sm font-bold uppercase tracking-[.23em] text-[#f3cfac]"><span className="h-px w-7 bg-[#f3cfac]"/> Hand-poured in India</p>
-            <h1 className="max-w-xl font-display text-[clamp(3.15rem,6vw,5.5rem)] leading-[1.02] tracking-[-.048em]">A little light goes<br className="hidden sm:block"/> <em className="font-normal text-[#f4c99f]">a long way.</em></h1>
+            <p className="mb-5 flex items-center gap-3 text-sm font-bold uppercase tracking-[.23em] text-[#d8bd83]"><span className="h-px w-7 bg-[#d8bd83]"/> Hand-poured in India</p>
+            <h1 className="max-w-xl font-display text-[clamp(3.15rem,6vw,5.5rem)] leading-[1.02] tracking-[-.048em]">A little light goes<br className="hidden sm:block"/> <em className="font-normal text-[#d8bd83]">a long way.</em></h1>
             <p className="mt-6 max-w-[345px] text-[16px] leading-[1.65] text-[#fff1e1]">Thoughtfully crafted candles for slow mornings, softer evenings, and all the moments in between.</p>
-            <a href="#catalog" className="mt-8 inline-flex min-h-12 items-center gap-4 bg-[#f7e6d2] px-6 py-3 text-sm font-bold text-[#382317] hover:bg-white">Shop the collection <Icon name="arrow" size={19}/></a>
+            <a href="#catalog" className="mt-8 inline-flex min-h-12 items-center gap-4 bg-[#d8bd83] px-6 py-3 text-sm font-bold text-[#241c22] hover:bg-white">Shop the collection <Icon name="arrow" size={19}/></a>
           </div>
         </section>
         <div className="border-b border-line bg-sand">
           <div className={`${wrap} grid grid-cols-2 items-center justify-center gap-x-2 gap-y-3 py-4 sm:grid-cols-4 sm:py-5`}>
-            {[['flame', 'Hand-poured in India'], ['leaf', 'Natural soy wax'], ['gift', 'Made for gifting'], ['truck', 'Ships across India']].map(([icon, label], i) => <div key={label} className={`flex items-center justify-center gap-2 text-center text-sm font-semibold sm:gap-3 ${i ? 'sm:border-l sm:border-[#d9c9b8]' : ''}`}><span className="text-clay"><Icon name={icon} size={20}/></span>{label}</div>)}
+            {[['flame', 'Hand-poured in India'], ['leaf', 'Natural soy wax'], ['gift', 'Made for gifting'], ['truck', 'Ships across India']].map(([icon, label], i) => <div key={label} className={`flex items-center justify-center gap-2 text-center text-sm font-semibold sm:gap-3 ${i ? 'sm:border-l sm:border-[#d8c7b4]' : ''}`}><span className="text-clay"><Icon name={icon} size={20}/></span>{label}</div>)}
           </div>
         </div>
         <section className={`${wrap} py-12 sm:py-15`}>
@@ -362,8 +362,8 @@ export default function App() {
         <PageHeading label="CandleIt support" title="How can we help?">Ask about shipping, gifting or caring for your candle. This is an automated preview, not a live agent.</PageHeading>
         <div className="grid items-start gap-6 lg:grid-cols-[.8fr_1.5fr]">
           <aside className={panel}><h2 className="font-display text-2xl">Popular topics</h2><div className="mt-3 grid">{supportTopics.map(topic => <button key={topic.label} type="button" className="flex min-h-12 items-center justify-between gap-3 border-b border-line text-left text-sm font-bold hover:text-clay" onClick={() => send(topic.label)}>{topic.label}<Icon name="arrow" size={17}/></button>)}</div></aside>
-          <div className="overflow-hidden border border-line bg-[#fffdf9]">
-            <div className="flex items-center gap-3 bg-[#332219] p-4 text-white sm:px-6"><Icon name="chat"/><div><h2 className="font-bold">CandleIt chat</h2><p className="text-sm text-[#f8dabe]">Connected to CandleIt assistant</p></div></div>
+          <div className="overflow-hidden border border-line bg-[#fbf8f6]">
+            <div className="flex items-center gap-3 bg-[#241c22] p-4 text-white sm:px-6"><Icon name="chat"/><div><h2 className="font-bold">CandleIt chat</h2><p className="text-sm text-[#d8bd83]">Connected to CandleIt assistant</p></div></div>
             <div ref={transcript} role="log" aria-label="Chat messages" className="flex h-72 flex-col gap-3 overflow-auto p-4 sm:p-6">
               <p className="max-w-[88%] self-start bg-sand p-3 text-sm leading-relaxed">Hi! I’m the CandleIt assistant. Ask me about our candles, orders, shipping or anything else. Please don’t share payment details or sensitive personal information.</p>
               {messages.map((msg, i) => <p key={i} className={`max-w-[88%] whitespace-pre-wrap break-words p-3 text-sm leading-relaxed ${msg.owner ? 'self-end bg-clay text-white' : 'self-start bg-sand'}`}><span className="sr-only">{msg.owner ? 'You: ' : 'CandleIt: '}</span>{msg.text}</p>)}
@@ -376,8 +376,8 @@ export default function App() {
     </main>
 
     <footer className="border-t border-line bg-paper"><div className={`${wrap} flex flex-wrap items-center justify-between gap-x-8 gap-y-3 py-7`}><div><Brand/><p className="text-sm text-muted">Hand-poured candles for everyday rituals.</p></div><nav aria-label="Footer" className="flex flex-wrap gap-5 text-sm font-bold"><a className="flex min-h-11 items-center hover:text-clay" href="#catalog">Shop candles</a><a className="flex min-h-11 items-center hover:text-clay" href="#support">Get support</a><a className="flex min-h-11 items-center hover:text-clay" href="#cart">Your bag</a></nav></div></footer>
-    {page !== 'support' && <a aria-label="Open chat support" href="#support" className="fixed bottom-4 right-4 z-10 grid size-13 place-items-center rounded-full border border-[#f1c8a6] bg-[#3d291f] text-white shadow-lg hover:bg-clay sm:bottom-6 sm:right-6"><Icon name="chat" size={23}/></a>}
-    <div role="status" className={notice ? 'fixed bottom-[76px] right-4 z-20 max-w-[calc(100%-2rem)] bg-[#36241b] px-4 py-3 text-sm text-white shadow-lg sm:right-6' : 'sr-only'}>{notice}</div>
+    {page !== 'support' && <a aria-label="Open chat support" href="#support" className="fixed bottom-4 right-4 z-10 grid size-13 place-items-center rounded-full border border-[#c7a46a] bg-[#241c22] text-white shadow-lg hover:bg-clay sm:bottom-6 sm:right-6"><Icon name="chat" size={23}/></a>}
+    <div role="status" className={notice ? 'fixed bottom-[76px] right-4 z-20 max-w-[calc(100%-2rem)] bg-[#241c22] px-4 py-3 text-sm text-white shadow-lg sm:right-6' : 'sr-only'}>{notice}</div>
     <dialog ref={dialog} onClose={() => setDetail(null)} aria-labelledby="detail-title" className="m-auto max-h-[90dvh] w-[min(92vw,760px)] overflow-auto bg-paper text-ink backdrop:bg-black/65">
       {detail && <div className="relative grid sm:grid-cols-2">
         <button autoFocus type="button" aria-label="Close product details" onClick={() => dialog.current?.close()} className="absolute right-2 top-2 grid size-11 place-items-center bg-paper hover:bg-sand"><Icon name="close"/></button>
