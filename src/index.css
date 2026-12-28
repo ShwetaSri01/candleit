@@ -4,12 +4,13 @@
 @theme {
   --font-sans: 'DM Sans', sans-serif;
   --font-display: 'Playfair Display', Georgia, serif;
-  --color-paper: #fcf8f2;
-  --color-ink: #302018;
-  --color-muted: #695449;
-  --color-line: #e6d9ca;
-  --color-clay: #914727;
-  --color-sand: #f3e9dd;
+  --color-paper: #f8f5f2;
+  --color-ink: #282126;
+  --color-muted: #71656a;
+  --color-line: #e4d9d8;
+  --color-clay: #70263b;
+  --color-sand: #eee4e2;
+  --color-gold: #c7a46a;
 }
 
 @layer base {
@@ -22,8 +23,13 @@
   }
 
   :where(a, button, input, select, textarea, summary, [role='button'], [role='tab']):focus-visible {
-    outline: 2px solid currentColor;
+    outline: 2px solid #c7a46a;
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: #70263b;
+    color: #fffaf5;
   }
 
   @media (prefers-reduced-motion: reduce) {
