@@ -339,7 +339,7 @@ export default function App() {
       </section>}
 
       {page === 'checkout' && <section className={`${wrap} py-12 sm:py-16`}>
-        {order ? <><PageHeading label="Payment verified" title="Thank you, {order.name}">Your payment of {money(order.total)} was verified by Razorpay.</PageHeading><div className={`${panel} mb-6 max-w-lg text-sm`}><p><strong>Payment ID:</strong> <span className="break-all">{order.paymentId}</span></p>{order.giftNote && <p className="mt-2 break-words"><strong>Gift message:</strong> {order.giftNote}</p>}</div><a href="#catalog" className={primary}>Back to candles <Icon name="arrow" size={18}/></a></>
+        {order ? <><PageHeading label="Payment verified" title={`Thank you, ${order.name}`}>Your payment of {money(order.total)} was verified by Razorpay.</PageHeading><div className={`${panel} mb-6 max-w-lg text-sm`}><p><strong>Payment ID:</strong> <span className="break-all">{order.paymentId}</span></p>{order.giftNote && <p className="mt-2 break-words"><strong>Gift message:</strong> {order.giftNote}</p>}</div><a href="#catalog" className={primary}>Back to candles <Icon name="arrow" size={18}/></a></>
         : <><PageHeading label="Secure guest checkout" title="Checkout">Complete your delivery details, then pay securely through Razorpay. Your payment is verified by the CandleIt server.</PageHeading>
           {itemCount === 0 ? <a href="#catalog" className={primary}>Add candles to your bag <Icon name="arrow" size={18}/></a> : <div className="grid items-start gap-7 lg:grid-cols-[1.6fr_1fr]">
             <form className="grid gap-5" onSubmit={placeOrder}>
