@@ -24,6 +24,25 @@ const products = [
   { id: 'bergamot', name: 'Bergamot & Basil', notes: 'Bergamot · Sweet basil · Cedar', description: 'Bright citrus and just-picked basil mellow into cedar. A fresh, green scent for sunny mornings.', family: 'Fresh', price: 849, badge: 'NEW', size: 200, burn: 45, occasion: 'Gifting' },
 ]
 type Product = typeof products[number]
+type RazorpayCheckoutResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }
+type RazorpayOptions = {
+  key: string; amount: number; currency: string; name: string; description: string; order_id: string
+  prefill: { name: string; email: string; contact: string }; theme: { color: string }
+  handler: (response: RazorpayCheckoutResponse) => void | Promise<void>; modal: { ondismiss: () => void }
+}
+type RazorpayInstance = { open: () => void; on: (event: 'payment.failed', handler: (response: { error?: { description?: string } }) => void) => void }
+declare global { interface Window { Razorpay?: new (options: RazorpayOptions) => RazorpayInstance } }
+async function loadRazorpay(): Promise<boolean> {
+  if (window.Razorpay) return true
+  return new Promise(resolve => {
+    const script = document.createElement('script')
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js'
+    script.async = true
+    script.onload = () => resolve(Boolean(window.Razorpay))
+    script.onerror = () => resolve(false)
+    document.body.appendChild(script)
+  })
+}
 type Page = 'home' | 'catalog' | 'cart' | 'checkout' | 'support'
 const pages: Page[] = ['home', 'catalog', 'cart', 'checkout', 'support']
 const getPage = (): Page => {
@@ -112,7 +131,9 @@ export default function App() {
   const [couponFeedback, setCouponFeedback] = useState('')
   const [gift, setGift] = useState(false)
   const [method, setMethod] = useState('UPI')
-  const [order, setOrder] = useState<{ name: string; total: number; method: string; giftNote: string } | null>(null)
+  const [order, setOrder] = useState<{ name: string; total: number; paymentId: string; giftNote: string } | null>(null)
+  const [paymentPending, setPaymentPending] = useState(false)
+  const [paymentError, setPaymentError] = useState('')
   const [draft, setDraft] = useState('')
   const [messages, setMessages] = useState<{ owner: boolean; text: string }[]>([])
   const [chatPending, setChatPending] = useState(false)
@@ -147,12 +168,61 @@ export default function App() {
     && (budget === 'Any price' || (budget === 'Under ₹800' ? p.price < 800 : p.price >= 800)))
     .sort((a, b) => sort === 'Price: low to high' ? a.price - b.price : sort === 'Price: high to low' ? b.price - a.price : 0)
 
-  function placeOrder(e: FormEvent<HTMLFormElement>) {
+  async function placeOrder(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (paymentPending || itemCount === 0) return
+    setPaymentError('')
+    setPaymentPending(true)
     const data = new FormData(e.currentTarget)
-    setOrder({ name: String(data.get('name')).trim(), total, method, giftNote: String(data.get('giftNote') ?? '').trim() })
-    setBag({}); setDiscount(false); setCoupon(''); setCouponFeedback(''); setGift(false)
-    window.scrollTo(0, 0)
+    const customer = {
+      name: String(data.get('name')).trim(),
+      email: String(data.get('email')).trim(),
+      contact: String(data.get('phone')).trim(),
+      giftNote: String(data.get('giftNote') ?? '').trim(),
+    }
+    try {
+      const key = import.meta.env.VITE_RAZORPAY_KEY_ID
+      if (!key) throw new Error('Razorpay is not configured. Add VITE_RAZORPAY_KEY_ID to the Vercel project environment variables.')
+      const orderResponse = await fetch('/api/create-order', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: items.map(product => ({ id: product.id, quantity: bag[product.id] })), couponCode: discount ? 'WARM10' : '' }),
+      })
+      const created = await orderResponse.json()
+      if (!orderResponse.ok) throw new Error(created.error || 'Unable to create payment order.')
+      if (!created.order_id || !Number.isSafeInteger(created.amount) || created.amount < 100) throw new Error('The payment server returned an invalid order.')
+      if (!(await loadRazorpay()) || !window.Razorpay) throw new Error('Razorpay Checkout could not be loaded. Please check your connection and try again.')
+      const checkout = new window.Razorpay({
+        key, amount: created.amount, currency: created.currency || 'INR', name: 'CandleIt',
+        description: 'CandleIt order payment', order_id: created.order_id,
+        prefill: { name: customer.name, email: customer.email, contact: customer.contact },
+        theme: { color: '#8b472d' },
+        handler: async payment => {
+          try {
+            const verificationResponse = await fetch('/api/verify-payment', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payment),
+            })
+            const verification = await verificationResponse.json()
+            if (!verificationResponse.ok || !verification.success) throw new Error(verification.error || 'Payment verification failed. Please contact support before retrying.')
+            setOrder({ name: customer.name, total: created.amount / 100, paymentId: payment.razorpay_payment_id, giftNote: customer.giftNote })
+            setBag({}); setDiscount(false); setCoupon(''); setCouponFeedback(''); setGift(false)
+            setPaymentPending(false)
+            window.scrollTo(0, 0)
+          } catch (error) {
+            setPaymentError(error instanceof Error ? error.message : 'Payment verification failed.')
+            setPaymentPending(false)
+          }
+        },
+        modal: { ondismiss: () => { setPaymentPending(false); setPaymentError('Payment was cancelled. Your bag is unchanged.') } },
+      })
+      checkout.on('payment.failed', response => {
+        setPaymentPending(false)
+        setPaymentError(response.error?.description || 'Payment failed. Please try again.')
+      })
+      checkout.open()
+    } catch (error) {
+      setPaymentPending(false)
+      setPaymentError(error instanceof Error ? error.message : 'Unable to start payment. Please try again.')
+    }
   }
   async function send(text: string) {
     const message = text.trim()
@@ -269,8 +339,8 @@ export default function App() {
       </section>}
 
       {page === 'checkout' && <section className={`${wrap} py-12 sm:py-16`}>
-        {order ? <><PageHeading label="Checkout complete" title="Demo order placed">Thanks, {order.name}. Your demo total was {money(order.total)}. No payment was taken and nothing will ship.</PageHeading><div className={`${panel} mb-6 max-w-lg text-sm`}><p><strong>Selected payment method:</strong> {order.method}</p>{order.giftNote && <p className="mt-2 break-words"><strong>Gift message:</strong> {order.giftNote}</p>}</div><a href="#catalog" className={primary}>Back to candles <Icon name="arrow" size={18}/></a></>
-        : <><PageHeading label="Guest checkout" title="Checkout">This is a preview. Use sample details; no payment will be taken and no order will be sent.</PageHeading>
+        {order ? <><PageHeading label="Payment verified" title="Thank you, {order.name}">Your payment of {money(order.total)} was verified by Razorpay.</PageHeading><div className={`${panel} mb-6 max-w-lg text-sm`}><p><strong>Payment ID:</strong> <span className="break-all">{order.paymentId}</span></p>{order.giftNote && <p className="mt-2 break-words"><strong>Gift message:</strong> {order.giftNote}</p>}</div><a href="#catalog" className={primary}>Back to candles <Icon name="arrow" size={18}/></a></>
+        : <><PageHeading label="Secure guest checkout" title="Checkout">Complete your delivery details, then pay securely through Razorpay. Your payment is verified by the CandleIt server.</PageHeading>
           {itemCount === 0 ? <a href="#catalog" className={primary}>Add candles to your bag <Icon name="arrow" size={18}/></a> : <div className="grid items-start gap-7 lg:grid-cols-[1.6fr_1fr]">
             <form className="grid gap-5" onSubmit={placeOrder}>
               <fieldset className={panel}><h2 className="mb-5 font-display text-2xl">Delivery details</h2><div className="grid gap-4 sm:grid-cols-2">
@@ -280,8 +350,9 @@ export default function App() {
                 <Field label="PIN code (6 digits)" name="pin" pattern="[1-9][0-9]{5}" inputMode="numeric" autoComplete="postal-code"/><Field label="Mobile number (10 digits)" name="phone" type="tel" pattern="[0-9]{10}" autoComplete="tel-national"/>
               </div><p className="mt-4 text-sm text-muted">Delivery country: India. The preview checks PIN format only.</p></fieldset>
               <div className={panel}><label className="flex min-h-11 items-center gap-3 text-sm font-bold"><input className="size-5 accent-clay" type="checkbox" checked={gift} onChange={e => setGift(e.target.checked)}/> Make it a gift</label>{gift && <label className="mt-3 grid gap-2 text-sm font-bold">Gift message<textarea name="giftNote" className={control} rows={3} maxLength={180} placeholder="Write a note for the recipient" /></label>}</div>
-              <fieldset className={panel} aria-label="Demo payment method"><h2 className="mb-3 font-display text-2xl">Payment method</h2><div className="flex flex-wrap gap-x-5">{['UPI', 'Card', 'Net banking'].map(option => <label key={option} className="flex min-h-11 items-center gap-2 text-sm font-bold"><input type="radio" name="payment" value={option} checked={method === option} onChange={() => setMethod(option)} className="size-5 accent-clay"/>{option}</label>)}</div><p className="mt-2 text-sm text-muted">Payment selection only. No payment details are collected.</p></fieldset>
-              <button className={`${primary} justify-self-start`}>Place demo order <Icon name="arrow" size={18}/></button>
+              <fieldset className={panel}><h2 className="mb-2 font-display text-2xl">Secure payment</h2><p className="text-sm leading-relaxed text-muted">Pay by UPI, card or net banking in the Razorpay checkout window. CandleIt never collects or stores your payment credentials.</p></fieldset>
+              {paymentError && <p role="alert" className="border border-red-300 bg-red-50 p-3 text-sm text-red-800">{paymentError}</p>}
+              <button type="submit" disabled={paymentPending} className={`${primary} justify-self-start`}>{paymentPending ? 'Preparing payment…' : `Pay ${money(total)}`} <Icon name="arrow" size={18}/></button>
             </form><div>{summary}<a href="#cart" className="inline-flex min-h-11 items-center text-sm font-bold text-clay underline">Back to your bag</a></div>
           </div>}
         </>}
